@@ -80,17 +80,15 @@ GitHub-hosted `ubuntu-latest` runners include Docker Engine pre-installed. `dock
 
 ### 8. tmpfs for PostgreSQL data directory
 
-**Decision:** Add `--tmpfs /var/lib/postgresql/data:rw,size=256m` to the `docker run` invocation in `testdata/docker_test.sh`.
+**Decision:** Do **not** use `--tmpfs` for the PostgreSQL data directory.
 
-**Rationale:** Mounting the PostgreSQL data directory as an in-memory tmpfs eliminates disk I/O during container initialisation and SQL execution. The test data is tiny (well under 10 MB); 256 MB is a safe ceiling. The optimisation applies to both local runs and CI, reducing startup time measurably on cold runners.
-
-**Note:** Do not add `noexec` to the tmpfs options — it can interfere with PostGIS extension loading in certain configurations.
+**Rationale:** `--tmpfs /var/lib/postgresql/data:rw,size=256m` was attempted during implementation but broke initialization for several tested PostgreSQL versions — the container failed to start reliably. The performance gain (eliminating disk I/O on cold runners) was not worth the compatibility risk. The script uses the default bind-mount behaviour, which works correctly across all four supported versions (15–18).
 
 ### 9. Reusable workflow declares minimal permissions
 
-**Decision:** `.github/workflows/test-postgres-matrix.yml` declares `permissions: {}` at the workflow level.
+**Decision:** `.github/workflows/test-postgres-matrix.yml` declares `permissions: contents: read` at the workflow level.
 
-**Rationale:** GitHub Actions reusable workflows inherit the caller's permission set by default. When called from `release.yml` (which holds `permissions: contents: write`), the matrix jobs would otherwise run with write access to the repository — entirely unnecessary for a Docker-only test. Declaring `permissions: {}` limits the blast radius if a test script or Docker image is ever compromised.
+**Rationale:** GitHub Actions reusable workflows do **not** inherit the caller's permissions — they run under the called workflow's own declared permissions. This means the `permissions: contents: write` from `release.yml` does not propagate into the matrix jobs. `contents: read` is the minimum needed for `actions/checkout` to clone the repository. No additional permissions are required for the Docker-only tests, so no other scopes are granted.
 
 ### 10. Matrix jobs carry a hard timeout
 
