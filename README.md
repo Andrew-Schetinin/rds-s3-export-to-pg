@@ -78,3 +78,4 @@ The target database, into which data is loaded, has to exist and contain complet
 # 2. Development
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for build instructions, testing setup, git workflow, and release process.
+

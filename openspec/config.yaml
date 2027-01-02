@@ -27,3 +27,4 @@ rules:
   tasks:
     - Each task must be completable in a single session
     - Validation tasks (Docker, test suite) must always be the last group
+skillsScope: project
